@@ -55,8 +55,8 @@ class FraudCheckRequest(BaseModel):
     total_expenses: float
     trader_category: str = "general_trade"
     upload_history: List[UploadRecord]
+    notebook_revenue_daily_avg: float
     digital_payment_sources: List[DigitalPaymentSource] = []
-
 
 
 class FraudFlag(BaseModel):
