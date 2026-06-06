@@ -1,6 +1,7 @@
 from ml.logger import logger
 from sklearn.ensemble import IsolationForest
 import numpy as np
+from datetime import datetime
 
 def detect_revenue_anomaly(daily_revenues: list) -> dict:
     if len(daily_revenues) < 14:
@@ -55,3 +56,82 @@ def detect_revenue_anomaly(daily_revenues: list) -> dict:
             "z_score": round(float(z_score), 2),
             "method": "zscore_fallback_after_if_error"
         }
+
+
+def group_into_sessions(upload_history: list, gap_minutes: int = 10) -> list:
+    if not upload_history:
+        return []
+    
+    def _parse_dt(ts: str) -> datetime:
+        try:
+            return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        except (ValueError, AttributeError):
+            return datetime.min
+
+    sorted_history = sorted(
+        upload_history,
+        key=lambda x: _parse_dt(x.uploaded_at)
+    )
+    
+    sessions = []
+    current_session = [sorted_history[0]]
+    
+    for record in sorted_history[1:]:
+        prev_time = _parse_dt(current_session[-1].uploaded_at)
+        curr_time = _parse_dt(record.uploaded_at)
+        
+        delta = (curr_time - prev_time).total_seconds() / 60.0
+        if delta <= gap_minutes:
+            current_session.append(record)
+        else:
+            sessions.append(current_session)
+            current_session = [record]
+            
+    if current_session:
+        sessions.append(current_session)
+        
+    return sessions
+
+
+
+def check_timestamp_integrity(upload_history: list) -> dict:
+    flags = []
+    sessions = group_into_sessions(upload_history, gap_minutes=10)
+
+    for session in sessions:
+        claimed_dates = [r.transaction_date for r in session]
+        unique_claimed = set(claimed_dates)
+
+        if len(unique_claimed) > 3:
+            flags.append({
+                "type": "bulk_backdate",
+                "severity": "HIGH",
+                "unique_dates_claimed": len(unique_claimed)
+            })
+
+        for record in session:
+            try:
+                claimed = datetime.fromisoformat(record.transaction_date.split('T')[0])
+                uploaded = datetime.fromisoformat(record.uploaded_at.replace('Z', '+00:00'))
+            except (ValueError, AttributeError):
+                continue
+            
+            delta_days = (uploaded.date() - claimed.date()).days
+
+            if delta_days > 7:
+                flags.append({
+                    "type": "suspicious_backdate",
+                    "severity": "MEDIUM" if delta_days < 30 else "HIGH",
+                    "days_gap": delta_days,
+                    "transaction_date": record.transaction_date,
+                    "uploaded_at": record.uploaded_at
+                })
+
+    integrity_score = max(0.0, 1.0 - (len(flags) * 0.15))
+
+    return {
+        "flags": flags,
+        "flag_count": len(flags),
+        "integrity_score": round(integrity_score, 2),
+        "passed": len(flags) == 0
+    }
