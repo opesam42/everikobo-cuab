@@ -1,9 +1,11 @@
 import re
-from ml.logger import logger
+from logger import logger
 from sklearn.ensemble import IsolationForest
 import numpy as np
 from datetime import datetime
-from ml.repo.baseline_repo import repo
+from repository.baseline_repo import repo
+from typing import List
+from models import DigitalPaymentSource
 
 def detect_revenue_anomaly(daily_revenues: list) -> dict:
     if len(daily_revenues) < 14:
@@ -191,7 +193,7 @@ def check_expense_anomaly(total_revenue: float, total_expenses: float, category:
             flag = "revenue_inflation"
         elif expense_ratio > mean + (2 * std):
             flag = "expense_inflation"
-            
+
     # fraudulent ratio will not be use to update the streaming model to prevent contamination
     if not is_anomaly:
         repo.update_baseline(category, expense_ratio)
@@ -202,3 +204,71 @@ def check_expense_anomaly(total_revenue: float, total_expenses: float, category:
         "baseline_mean": round(mean, 3),
         "flag": flag
     }
+
+
+
+def check_velocity_triangulation(
+    notebook_revenue_daily_avg: float,
+    digital_sources: List[DigitalPaymentSource]
+) -> dict:
+
+    if not digital_sources:
+        return {
+            "checked": False,
+            "reason": "no_digital_sources_provided",
+            "penalty": 1.0
+        }
+
+    # Aggregate across all providers regardless of who they are
+    combined_digital_avg = sum(s.daily_avg for s in digital_sources)
+    total_days = max(s.days_with_data for s in digital_sources)
+    sources_used = {s.provider: s.daily_avg for s in digital_sources}
+
+    if total_days < 7:
+        return {
+            "checked": False,
+            "reason": "insufficient_digital_history",
+            "penalty": 1.0,
+            "sources_available": sources_used
+        }
+
+    if notebook_revenue_daily_avg == 0:
+        return {"checked": False, "reason": "zero_notebook_revenue", "penalty": 1.0}
+
+    deviation = (
+        notebook_revenue_daily_avg - combined_digital_avg
+    ) / notebook_revenue_daily_avg
+
+    if deviation > 0.85:
+        severity, penalty = "HIGH", 0.70
+    elif deviation > 0.70:
+        severity, penalty = "MEDIUM", 0.85
+    else:
+        severity, penalty = None, 1.0
+
+    return {
+        "checked": True,
+        "deviation": round(deviation, 3),
+        "anomaly": penalty < 1.0,
+        "severity": severity,
+        "penalty": penalty,
+        "combined_digital_avg": round(combined_digital_avg, 2),
+        "sources_used": sources_used
+    }
+
+
+def compute_penalty_multiplier(spike_result: dict, expense_result: dict, integrity_result: dict, velocity_result: dict = None) -> float:
+    multiplier = 1.0
+
+    if spike_result.get("anomaly") or spike_result.get("spike"):
+        multiplier *= 0.50
+
+    if expense_result.get("anomaly"):
+        multiplier *= 0.60
+
+    multiplier *= integrity_result.get("integrity_score", 1)
+    
+    if velocity_result and velocity_result.get("checked"):
+        multiplier *= velocity_result.get("penalty", 1.0)
+
+    return round(multiplier, 3)

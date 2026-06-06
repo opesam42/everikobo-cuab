@@ -56,3 +56,23 @@ class FraudCheckRequest(BaseModel):
     trader_category: str = "general_trade"
     upload_history: List[UploadRecord]
     digital_payment_sources: List[DigitalPaymentSource] = []
+
+
+
+class FraudFlag(BaseModel):
+    type: str
+    severity: str
+    anomaly_score: Optional[float] = None
+    days_gap: Optional[int] = None
+    transaction_date: Optional[str] = None
+    uploaded_at: Optional[str] = None
+    unique_dates_claimed: Optional[int] = None
+
+class FraudCheckResponse(BaseModel):
+    trader_id: str
+    fraud_flags: List[FraudFlag]
+    expense_anomaly: bool
+    expense_flag: str
+    flag_count: int
+    integrity_score: float
+    penalty_multiplier: float
