@@ -1,24 +1,17 @@
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
+from auth.api_key import verify_api_key
+
+load_dotenv()
 
 app = FastAPI(
     title="EveriKobo ML API",
     description="A simple FastAPI service for EveriKobo machine learning operations.",
     version="0.1.0",
 )
-
-
-class PredictRequest(BaseModel):
-    text: str
-    metadata: Optional[dict] = None
-
-
-class PredictResponse(BaseModel):
-    prediction: str
-    confidence: Optional[float] = None
-    details: Optional[dict] = None
 
 
 @app.get("/")
@@ -31,23 +24,10 @@ def health_check():
     return {"status": "ok"}
 
 
-@app.post("/predict", response_model=PredictResponse)
-def predict(request: PredictRequest):
-    if not request.text:
-        raise HTTPException(status_code=400, detail="The text field is required.")
+@app.get("/secure", dependencies=[Depends(verify_api_key)])
+def secure_check():
+    return {"status": "ok"}
 
-    text_lower = request.text.strip().lower()
-    prediction = "positive" if "good" in text_lower else "negative"
-    confidence = 0.85
-
-    return PredictResponse(
-        prediction=prediction,
-        confidence=confidence,
-        details={
-            "input_length": len(request.text),
-            "contains_good": "good" in text_lower,
-        },
-    )
 
 
 if __name__ == "__main__":
