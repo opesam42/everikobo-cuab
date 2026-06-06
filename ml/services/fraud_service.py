@@ -1,7 +1,9 @@
+import re
 from ml.logger import logger
 from sklearn.ensemble import IsolationForest
 import numpy as np
 from datetime import datetime
+from ml.repo.baseline_repo import repo
 
 def detect_revenue_anomaly(daily_revenues: list) -> dict:
     if len(daily_revenues) < 14:
@@ -134,4 +136,69 @@ def check_timestamp_integrity(upload_history: list) -> dict:
         "flag_count": len(flags),
         "integrity_score": round(integrity_score, 2),
         "passed": len(flags) == 0
+    }
+
+
+def normalise_category(raw: str) -> str:
+    """
+    Convert any category string into a consistent canonical format.
+    """
+    if not raw:
+        return "general_trade"
+    
+    normalised = raw.lower().strip()
+    normalised = re.sub(r'[\s\-]+', '_', normalised)
+    normalised = re.sub(r'[^\w]', '', normalised)
+    
+    return normalised
+
+
+def check_expense_anomaly(total_revenue: float, total_expenses: float, category: str = "general_trade") -> dict:
+    if total_revenue == 0:
+        return {"anomaly": False, "reason": "zero_revenue"}
+
+    category = normalise_category(category)
+    expense_ratio = total_expenses / total_revenue
+    
+    try:
+        b = repo.get_baseline(category)
+        mean = b["mean"].get()
+        variance = b["var"].get()
+    except Exception as e:
+        # Baseline unavailable — skip anomaly check, do not penalise
+        logger.warning(f"Baseline repo error for category {category}: {e}")
+        return {
+            "anomaly": False,
+            "reason": "baseline_unavailable",
+            "expense_ratio": round(expense_ratio, 3)
+        }
+
+    if variance is None or variance == 0:
+        repo.update_baseline(category, expense_ratio)
+        return {
+            "anomaly": False,
+            "reason": "insufficient_baseline_data",
+            "expense_ratio": round(expense_ratio, 3)
+        }
+
+    std = variance ** 0.5
+    deviation = abs(expense_ratio - mean)
+    is_anomaly = deviation > (2 * std)
+
+    flag = "ok"
+    if is_anomaly:
+        if expense_ratio < mean - (2 * std):
+            flag = "revenue_inflation"
+        elif expense_ratio > mean + (2 * std):
+            flag = "expense_inflation"
+            
+    # fraudulent ratio will not be use to update the streaming model to prevent contamination
+    if not is_anomaly:
+        repo.update_baseline(category, expense_ratio)
+
+    return {
+        "anomaly": is_anomaly,
+        "expense_ratio": round(expense_ratio, 3),
+        "baseline_mean": round(mean, 3),
+        "flag": flag
     }

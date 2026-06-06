@@ -29,3 +29,30 @@ class ScoreRequest(BaseModel):
     total_expenses: float
     consistency_ratio: float
     days_tracked: int
+
+
+# --- Fraud Check Models/Schema ---
+
+class UploadRecord(BaseModel):
+    transaction_date: str
+    uploaded_at: str
+
+class DigitalPaymentSource(BaseModel):
+    """
+    Represents digital inflow data from any open banking or payment provider.
+    The caller decides which providers to include —  Mono, Okra, 
+    direct bank, or any future integration. The fraud check engine 
+    aggregates them without caring about the source names.
+    """
+    provider: str          # e.g. "mono", "okra", "gtbank_direct"
+    daily_avg: float       # average daily inflow in Naira from this provider
+    days_with_data: int    # how many days of data this provider covers
+
+class FraudCheckRequest(BaseModel):
+    trader_id: str
+    daily_revenues: List[float]
+    total_revenue: float
+    total_expenses: float
+    trader_category: str = "general_trade"
+    upload_history: List[UploadRecord]
+    digital_payment_sources: List[DigitalPaymentSource] = []
