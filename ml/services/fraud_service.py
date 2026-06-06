@@ -6,6 +6,7 @@ from datetime import datetime
 from repository.baseline_repo import repo
 from typing import List
 from models import DigitalPaymentSource
+from config import settings
 
 def detect_revenue_anomaly(daily_revenues: list) -> dict:
     if len(daily_revenues) < 14:
@@ -154,6 +155,7 @@ def normalise_category(raw: str) -> str:
     
     return normalised
 
+MIN_BASELINE_COUNT = settings.MIN_BASELINE_COUNT
 
 def check_expense_anomaly(total_revenue: float, total_expenses: float, category: str = "general_trade") -> dict:
     if total_revenue == 0:
@@ -166,6 +168,7 @@ def check_expense_anomaly(total_revenue: float, total_expenses: float, category:
         b = repo.get_baseline(category)
         mean = b["mean"].get()
         variance = b["var"].get()
+        count = b["count"]
     except Exception as e:
         # Baseline unavailable — skip anomaly check, do not penalise
         logger.warning(f"Baseline repo error for category {category}: {e}")
@@ -175,7 +178,7 @@ def check_expense_anomaly(total_revenue: float, total_expenses: float, category:
             "expense_ratio": round(expense_ratio, 3)
         }
 
-    if variance is None or variance == 0:
+    if variance is None or variance == 0 or  count < MIN_BASELINE_COUNT:
         repo.update_baseline(category, expense_ratio)
         return {
             "anomaly": False,

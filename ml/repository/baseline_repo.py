@@ -10,7 +10,8 @@ class BaselineRepository:
             self.category_baselines[category] = {
                 "mean": stats.EWMean(fading_factor=0.1),
                 "var": stats.EWVar(fading_factor=0.1),
-                "detector": drift.ADWIN()
+                "detector": drift.ADWIN(),
+                "count": 0
             }
             
     def get_baseline(self, category: str):
@@ -23,6 +24,7 @@ class BaselineRepository:
         
         b["mean"].update(expense_ratio)
         b["var"].update(expense_ratio)
+        b["count"] += 1
 
         # Check for market drift
         detector = b["detector"]
@@ -33,7 +35,8 @@ class BaselineRepository:
             self.category_baselines[category] = {
                 "mean": stats.EWMean(fading_factor=0.1),
                 "var": stats.EWVar(fading_factor=0.1),
-                "detector": drift.ADWIN()
+                "detector": drift.ADWIN(),
+                "count": 0
             }
 
     def dump_state(self) -> list:
@@ -49,7 +52,7 @@ class BaselineRepository:
                 "category": cat,
                 "mean": mean_val if mean_val is not None else 0.0,
                 "variance": var_val if var_val is not None else 0.0,
-                "count": 0.0  # Count is irrelevant for EW stats, kept for schema compatibility
+                "count": b["count"]
             })
         return state
 
@@ -73,6 +76,7 @@ class BaselineRepository:
             # We use the public API instead of reflection since River internals vary.
             b["mean"].update(mean_val)
             b["var"].update(mean_val)
+            b["count"] = s.get("count", 0)
 
 # Singleton instance for the app to use
 repo = BaselineRepository()

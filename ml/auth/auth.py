@@ -1,13 +1,14 @@
 import os
 from fastapi import Security, HTTPException, status
 from fastapi.security import APIKeyHeader
+from config import settings
 
 
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
 def verify_api_key(api_key: str = Security(api_key_header)):
-    expected_api_key = os.getenv("EVERIKOBO_API_KEY")
+    expected_api_key = settings.EVERIKOBO_API_KEY
 
     if not expected_api_key:
         raise HTTPException(
