@@ -17,7 +17,7 @@
 
 According to the Moniepoint Informal Market Economy Report 2025, 40 million informal traders contribute 65% of Nigeria's GDP, yet fewer than 6% have ever accessed a loan above ₦1 million.
 
-This is not because alternative credit facilities — Ajo, Market Union Cooperatives, MFBs — are not doing their best. They are insufficient to give traders access to the growth capital needed to expand their businesses. Traditional loan applications rely on bank statements, which cannot capture the full picture of how an informal business is doing. Many traders keep detailed handwritten records, but handwritten records are financially invisible to lenders.
+Alternative credit facilities like Ajo, Market Union Cooperatives, and MFBs exist but remain insufficient to give informal traders access to the growth capital needed to expand their businesses. Traditional loan applications rely on bank statements, which cannot capture the full picture of how an informal business is doing. Many traders keep detailed handwritten records, but handwritten records are financially invisible to lenders.
 
 ---
 
