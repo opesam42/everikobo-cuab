@@ -69,7 +69,7 @@ export default async function DashboardPage() {
                 Scan your first notebook page
               </p>
               <p className="text-xs text-brand-700 mt-0.5">
-                Add at least 30 days of records to unlock your EverScore
+                Add at least 30 days of records to unlock your EveriScore
                 and qualify for loans.
               </p>
             </div>

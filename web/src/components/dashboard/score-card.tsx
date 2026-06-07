@@ -54,7 +54,7 @@ export function ScoreCard({ score, tier, transactionCount }: ScoreCardProps) {
           <div className={cn("h-8 w-8 rounded-xl flex items-center justify-center", displayColors.bg)}>
             <ShieldCheck className={cn("h-4 w-4", displayColors.text)} />
           </div>
-          <h3 className="text-base font-semibold text-gray-900">EverScore</h3>
+          <h3 className="text-base font-semibold text-gray-900">EveriScore</h3>
         </div>
         <Button
           variant="ghost"

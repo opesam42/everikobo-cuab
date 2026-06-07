@@ -209,7 +209,7 @@ export default function LoanPage() {
     <div class="row"><span class="label">Days of Records</span><span class="value">${stats.daysTracked} day(s)</span></div>
   </div>` : ""}
   <div class="section">
-    <div class="section-title">EverScore</div>
+    <div class="section-title">EveriScore</div>
     <div class="score-box">
       <div class="score-big">${score != null ? `${score}/100` : "Not yet scored"}</div>
       <div class="tier-label">${tierLabel}</div>
@@ -256,13 +256,13 @@ export default function LoanPage() {
     <div className="flex-1 overflow-y-auto">
       <div className="page-container space-y-6 max-w-4xl">
 
-        {/* EverScore banner */}
+        {/* EveriScore banner */}
         <div className={`rounded-2xl border p-5 flex items-start gap-4 ${tierColors.bg} ${tierColors.border}`}>
           <ShieldCheck className={`h-6 w-6 shrink-0 mt-0.5 ${tierColors.text}`} />
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <p className={`font-semibold ${tierColors.text}`}>
-                EverScore:{" "}
+                EveriScore:{" "}
                 {profile?.obsidian_score != null
                   ? `${Math.round(profile.obsidian_score * 100)}/100`
                   : "Not scored yet"}
@@ -272,7 +272,7 @@ export default function LoanPage() {
             <p className={`text-sm ${tierColors.text} opacity-80`}>
               {isGreen && "Strong records. You qualify for direct applications through Everikobo."}
               {tier === "YELLOW" && "Getting there. Reach Loan Ready status to unlock direct MFB applications."}
-              {tier === "RED" && "Add at least 30 days of records to get a full EverScore."}
+              {tier === "RED" && "Add at least 30 days of records to get a full EveriScore."}
             </p>
           </div>
         </div>
@@ -310,7 +310,7 @@ export default function LoanPage() {
                 <CheckCircle className="h-10 w-10 text-success-600" />
                 <p className="font-semibold text-gray-900">Application submitted</p>
                 <p className="text-sm text-gray-500 max-w-xs">
-                  Your verified records and EverScore have been forwarded to{" "}
+                  Your verified records and EveriScore have been forwarded to{" "}
                   <span className="font-medium text-gray-800">{submitted.mfb}</span>. They will review
                   and contact you within 3–5 business days.
                 </p>
@@ -319,7 +319,7 @@ export default function LoanPage() {
             ) : (
               <>
                 <p className="text-sm text-gray-500 mb-4">
-                  We forward your application — including your EverScore and verified records — directly to a partner MFB.
+                  We forward your application — including your EveriScore and verified records — directly to a partner MFB.
                 </p>
                 <form onSubmit={handleDirectApply} className="space-y-3">
                   <Select

@@ -216,7 +216,7 @@ export default function ProfilePage() {
         {/* Score summary (read-only) */}
         <Card>
           <CardHeader>
-            <CardTitle>EverScore</CardTitle>
+            <CardTitle>EveriScore</CardTitle>
           </CardHeader>
           <div className="flex items-center gap-3">
             <div
@@ -237,7 +237,7 @@ export default function ProfilePage() {
                 {profile?.score_tier?.toLowerCase() ?? "not scored"} tier
               </p>
               <p className="text-xs text-gray-400">
-                Go to Dashboard → EverScore to recalculate
+                Go to Dashboard → EveriScore to recalculate
               </p>
             </div>
           </div>

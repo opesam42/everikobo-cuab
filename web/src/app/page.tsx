@@ -85,7 +85,7 @@ export default function LandingPage() {
                 step: "02",
                 icon: ShieldCheck,
                 title: "Records get verified",
-                body: "Our fraud detection engine cross-checks your entries for consistency. Clean records earn a higher EverScore — the number MFBs trust.",
+                body: "Our fraud detection engine cross-checks your entries for consistency. Clean records earn a higher EveriScore — the number MFBs trust.",
               },
               {
                 step: "03",
@@ -121,7 +121,7 @@ export default function LandingPage() {
                 {[
                   { title: "AI Notebook Scanner", desc: "Reads handwritten records in seconds — income, expenses, dates, and categories." },
                   { title: "Fraud Detection", desc: "Catches backdated entries and suspicious patterns before they hurt your score." },
-                  { title: "EverScore", desc: "A single creditworthiness number — GREEN means you're loan ready." },
+                  { title: "EveriScore", desc: "A single creditworthiness number — GREEN means you're loan ready." },
                   { title: "AI Financial Advisor", desc: "Ask questions about your business in plain English. Get answers based on your real numbers." },
                   { title: "Loan Application Builder", desc: "Packages your verified records into the format microfinance banks require." },
                 ].map(({ title, desc }) => (
@@ -139,7 +139,7 @@ export default function LandingPage() {
             {/* Score preview card */}
             <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100">
               <p className="text-xs font-medium text-gray-500 mb-4 uppercase tracking-wide">
-                Your EverScore
+                Your EveriScore
               </p>
               <div className="flex items-center gap-4 mb-6">
                 <div className="relative h-20 w-20">
