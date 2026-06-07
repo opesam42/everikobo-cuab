@@ -1,17 +1,18 @@
 from river import stats, drift
-import redis.asyncio as redis
+import redis.asyncio as aioredis
 import json
 import asyncio
 from logger import logger
 from config import settings
+from upstash_redis import Redis
 
 REDIS_KEY = "baseline:state"
 
 class BaselineRepository:
     def __init__(self):
-        # In-memory store for running statistics
         self.category_baselines = {}
-        self._redis: redis.Redis | None = None
+        self._redis = None
+        self._is_upstash = False
 
     async def connect(self, redis_url: str = settings.REDIS_URL):
         try:
@@ -22,40 +23,49 @@ class BaselineRepository:
         except Exception as e:
             logger.warning(f"Redis unavailable ({e}). Running without persistence.")
             self._redis = None
+        if settings.REDIS_DRIVER == "upstash_driver":
+            self._redis = Redis(
+                url=settings.UPSTASH_REDIS_REST_URL,
+                token=settings.UPSTASH_REDIS_REST_TOKEN
+            )
+            self._is_upstash = True
+            logger.info("Connected to Upstash Redis via REST")
+        else:
+            self._redis = aioredis.from_url(
+                redis_url, ssl_cert_reqs=None, decode_responses=True
+            )
+            self._is_upstash = False
+            logger.info("Connected to Redis via TCP")
 
     async def close(self):
-        if self._redis:
+        if self._redis and not self._is_upstash:
             await self._redis.aclose()
 
-    # ---------- persistence ----------
-
     async def save_to_redis(self):
-        """Persist current in-memory state to Redis."""
         if not self._redis:
             return
         state = self.dump_state()
-        # Use a short timeout when writing on shutdown so a flaky/slow
-        # Redis connection doesn't block the application from exiting.
         try:
-            await asyncio.wait_for(
-                self._redis.set(REDIS_KEY, json.dumps(state)),
-                timeout=2.0
-            )
+            if self._is_upstash:
+                # Upstash REST client is synchronous
+                self._redis.set(REDIS_KEY, json.dumps(state))
+            else:
+                await asyncio.wait_for(
+                    self._redis.set(REDIS_KEY, json.dumps(state)),
+                    timeout=2.0
+                )
+            logger.info(f"Saved {len(state)} baseline categories to Redis")
         except asyncio.TimeoutError:
-            logger.warning("Timeout while saving baseline state to Redis; skipping save.")
+            logger.warning("Timeout saving baseline state — skipping")
         except Exception as e:
-            logger.exception(f"Failed to save baseline state to Redis: {e}")
+            logger.exception(f"Failed to save baseline state: {e}")
 
     async def load_from_redis(self):
-        """Restore state from Redis on startup."""
         if not self._redis:
             return
-        try:
-            raw = await self._redis.get(REDIS_KEY)
-            if raw:
-                self.restore_state(json.loads(raw))
-        except Exception as e:
-            logger.warning(f"Could not load state from Redis ({e}). Starting fresh.")
+        raw = await self._redis.get(REDIS_KEY)
+        if raw:
+            self.restore_state(json.loads(raw))
         
     def _init_category(self, category: str):
         if category not in self.category_baselines:
@@ -65,41 +75,36 @@ class BaselineRepository:
                 "detector": drift.ADWIN(),
                 "count": 0
             }
-            
+
     def get_baseline(self, category: str):
         self._init_category(category)
         return self.category_baselines[category]
-        
+
     def update_baseline(self, category: str, expense_ratio: float):
         self._init_category(category)
         b = self.category_baselines[category]
-        
         b["mean"].update(expense_ratio)
         b["var"].update(expense_ratio)
         b["count"] += 1
 
-        # Check for market drift
         detector = b["detector"]
         detector.update(expense_ratio)
         if detector.drift_detected:
-            print(f"Market drift detected in {category} — resetting baseline")
-            # Reset the baseline because market conditions have fundamentally changed
+            last_known_mean = b["mean"].get() or 0.0
+            logger.info(f"Market drift in {category} — resetting baseline. Last mean: {last_known_mean:.3f}")
             self.category_baselines[category] = {
                 "mean": stats.EWMean(fading_factor=0.1),
                 "var": stats.EWVar(fading_factor=0.1),
                 "detector": drift.ADWIN(),
                 "count": 0
             }
+            self.category_baselines[category]["mean"].update(last_known_mean)
 
     def dump_state(self) -> list:
-        """
-        Dumps the current state so Node.js can save it to PostgreSQL.
-        """
         state = []
         for cat, b in self.category_baselines.items():
             mean_val = b["mean"].get()
             var_val = b["var"].get()
-            
             state.append({
                 "category": cat,
                 "mean": mean_val if mean_val is not None else 0.0,
@@ -109,26 +114,16 @@ class BaselineRepository:
         return state
 
     def restore_state(self, state_list: list):
-        """
-        Restores state from a Node.js payload on startup.
-        """
         self.category_baselines.clear()
         for s in state_list:
             cat = s["category"]
             self._init_category(cat)
             b = self.category_baselines[cat]
-            
             mean_val = s.get("mean", 0.0)
-            
-            # Re-initialize to clear any existing state
             b["mean"] = stats.EWMean(fading_factor=0.1)
             b["var"] = stats.EWVar(fading_factor=0.1)
-            
-            # The first update to an EW stat sets its initial value exactly.
-            # We use the public API instead of reflection since River internals vary.
             b["mean"].update(mean_val)
             b["var"].update(mean_val)
             b["count"] = s.get("count", 0)
 
-# Singleton instance for the app to use
 repo = BaselineRepository()
