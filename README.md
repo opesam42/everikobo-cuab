@@ -135,9 +135,13 @@ Note: for manual setup, Redis must be running locally before starting the ML ser
 
 **Environment variables (ml/.env.example):**
 ```
-EVERIKOBO_API_KEY=your-secret-api-key
-MIN_BASELINE_COUNT=10
-REDIS_URL=redis://localhost:6379/0
+EVERIKOBO_API_KEY=<EVERIKOBO_API_KEY>
+MIN_BASELINE_COUNT=<MIN_BASELINE_COUNT>
+REDIS_URL=<REDIS_URL>
+REDIS_DRIVER=upstash_driver or default for normal redis connection
+# if default redis is used no need for the next two variables
+UPSTASH_REDIS_REST_URL=<UPSTASH_REDIS_REST_URL>
+UPSTASH_REDIS_REST_TOKEN=<UPSTASH_REDIS_REST_TOKEN>
 ```
 
 **Test the service is running:**
