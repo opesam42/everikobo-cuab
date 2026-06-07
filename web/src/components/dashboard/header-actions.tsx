@@ -9,9 +9,10 @@ import { createClient } from "@/lib/supabase/client";
 interface HeaderActionsProps {
   initials: string;
   userName?: string | null;
+  email?: string | null;
 }
 
-export function HeaderActions({ initials, userName }: HeaderActionsProps) {
+export function HeaderActions({ initials, userName, email }: HeaderActionsProps) {
   const [userOpen, setUserOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const userRef = useRef<HTMLDivElement>(null);
@@ -68,10 +69,10 @@ export function HeaderActions({ initials, userName }: HeaderActionsProps) {
 
         {userOpen && (
           <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-gray-100 shadow-lg z-50 overflow-hidden">
-            {userName && (
+            {(userName || email) && (
               <div className="px-4 py-3 border-b border-gray-50">
-                <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
-                <p className="text-xs text-gray-400 mt-0.5">Everikobo account</p>
+                {userName && <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>}
+                {email && <p className="text-xs text-gray-400 mt-0.5 truncate">{email}</p>}
               </div>
             )}
             <div className="py-1">

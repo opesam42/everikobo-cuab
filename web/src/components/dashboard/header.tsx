@@ -47,7 +47,7 @@ export function Header({ fullName, email }: HeaderProps) {
         </h1>
       </div>
 
-      <HeaderActions initials={getInitials()} userName={fullName ?? email?.split("@")[0]} />
+      <HeaderActions initials={getInitials()} userName={fullName ?? email?.split("@")[0]} email={email} />
     </header>
   );
 }
