@@ -15,14 +15,6 @@ class BaselineRepository:
         self._is_upstash = False
 
     async def connect(self, redis_url: str = settings.REDIS_URL):
-        try:
-            client = redis.from_url(redis_url, ssl_cert_reqs=None, decode_responses=True)
-            await client.ping()
-            self._redis = client
-            logger.info("Redis connected.")
-        except Exception as e:
-            logger.warning(f"Redis unavailable ({e}). Running without persistence.")
-            self._redis = None
         if settings.REDIS_DRIVER == "upstash_driver":
             self._redis = Redis(
                 url=settings.UPSTASH_REDIS_REST_URL,
@@ -63,10 +55,21 @@ class BaselineRepository:
     async def load_from_redis(self):
         if not self._redis:
             return
-        raw = await self._redis.get(REDIS_KEY)
-        if raw:
-            self.restore_state(json.loads(raw))
-        
+        try:
+            if self._is_upstash:
+                # Upstash REST client is synchronous
+                raw = self._redis.get(REDIS_KEY)
+            else:
+                raw = await self._redis.get(REDIS_KEY)
+
+            if raw:
+                self.restore_state(json.loads(raw))
+                logger.info(f"Restored {len(self.category_baselines)} baseline categories from Redis")
+            else:
+                logger.info("No saved baseline state found — starting fresh")
+        except Exception as e:
+            logger.exception(f"Failed to load baseline state: {e}")
+
     def _init_category(self, category: str):
         if category not in self.category_baselines:
             self.category_baselines[category] = {
