@@ -8,8 +8,26 @@
 
 | Name | Role |
 |------|------|
-| Oluwagbemiga Opeyemi  | ML Engineer & Product |
-| Ifenkwe Praise | Backend & Frontend Engineer |
+| Oluwagbemiga Opeyemi | ML Engineer & Product |
+| Ifenkwe  Chijindu | Backend & Frontend Engineer |
+
+---
+
+## Industry
+
+Fintech — Financial Inclusion
+
+## Target Users
+
+Informal traders and small business owners in Nigeria — market vendors, provisions sellers, artisans, and petty traders — who keep handwritten business records and are seeking access to microfinance loans but are excluded from formal credit because their records are not legible to lenders.
+
+---
+
+## Technology Stack
+
+**ML Microservice:** Python, FastAPI, River ML, scikit-learn (Isolation Forest), NumPy, Upstash Redis, Docker, Railway
+
+**Web Application:** Next.js 15, Node.js, Supabase (PostgreSQL), Groq (AI Vision + Chatbot), Railway
 
 ---
 
@@ -64,30 +82,30 @@ Example questions: *"How much did I spend on goods last week?"*, *"What was my b
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                  React Native Frontend                   │
+│                  Next.js Frontend + API                  │
 └──────────────────────────┬──────────────────────────────┘
                            │
                            ▼
 ┌─────────────────────────────────────────────────────────┐
-│                  Node.js Backend (API)                   │
+│              Next.js Server-Side API Routes              │
 │                                                          │
 │   Auth · Trader Records · EveriScore Scheduler           │
-│   Chatbot · MFB Referral Pipeline          │
+│   Chatbot · MFB Referral Pipeline                        │
 └────────────┬────────────────────────┬───────────────────┘
              │                        │
              ▼                        ▼
 ┌────────────────────┐   ┌────────────────────────────────┐
-│   PostgreSQL DB    │   │     Python ML Microservice      │
-│                    │   │                                  │
-│  traders           │   │  POST /fraud-check               │
-│  transactions      │   │  POST /score                     │
-│  sessions          │   │  GET  /baselines                 │
-│  fraud_checks      │   │  POST /baselines                 │
-└────────────────────┘   └──────────────┬─────────────────┘
-                                        │
+│   Supabase         │   │     Python ML Microservice      │
+│   (PostgreSQL)     │   │                                  │
+│                    │   │  POST /fraud-check               │
+│  traders           │   │  POST /score                     │
+│  transactions      │   │  GET  /baselines                 │
+│  sessions          │   │  POST /baselines                 │
+│  fraud_checks      │   └──────────────┬─────────────────┘
+└────────────────────┘                  │
                                         ▼
                          ┌──────────────────────────────┐
-                         │     Upstash Redis             │
+                         │            Redis             │
                          │  River baseline persistence   │
                          └──────────────────────────────┘
 ```
@@ -98,53 +116,39 @@ Example questions: *"How much did I spend on goods last week?"*, *"What was my b
 
 **Requirements:** Python 3.11+, pip
 
-**ML Service Setup**
-
 Option 1 — Docker (recommended):
 
 ```bash
-# From the repository root next to docker-compose.yml
+# From the repository root
 docker-compose up --build
 ```
 
-This starts both the `ml` service and the `redis` container together. The ML service reads environment variables from the root `.env` file and connects to Redis using the service name `redis`.
+This starts both the `ml` service and a local Redis container together.
 
 Option 2 — Manual:
 
 ```bash
-# 1. Navigate to the ml directory
 cd ml
-
-# 2. Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate        # Mac/Linux
-# venv\Scripts\activate         # Windows
-
-# 3. Install dependencies
 pip install -r requirements.txt
-
-# 4. Configure environment variables
-cp .env.example .env
-# Edit .env and fill in your values
-
-# 5. Start the ML service
+cp .env.example .env            # fill in values
 uvicorn main:app --reload --port 8000
 ```
 
-Note: for manual setup, Redis must be running locally before starting the ML service. See https://redis.io/docs/getting-started/installation for installation instructions.
+Note: for manual setup, Redis must be running locally. See https://redis.io/docs/getting-started/installation
 
 **Environment variables (ml/.env.example):**
 ```
-EVERIKOBO_API_KEY=<EVERIKOBO_API_KEY>
-MIN_BASELINE_COUNT=<MIN_BASELINE_COUNT>
-REDIS_URL=<REDIS_URL>
-REDIS_DRIVER=upstash_driver or default for normal redis connection
-# if default redis is used no need for the next two variables
-UPSTASH_REDIS_REST_URL=<UPSTASH_REDIS_REST_URL>
-UPSTASH_REDIS_REST_TOKEN=<UPSTASH_REDIS_REST_TOKEN>
+EVERIKOBO_API_KEY=<your-api-key>
+MIN_BASELINE_COUNT=10
+REDIS_URL=redis://localhost:6379/0
+REDIS_DRIVER=default                    # use "upstash_driver" for Upstash
+UPSTASH_REDIS_REST_URL=<upstash-url>    # only needed if REDIS_DRIVER=upstash_driver
+UPSTASH_REDIS_REST_TOKEN=<upstash-token>
 ```
 
-**Test the service is running:**
+**Test the service:**
 ```bash
 curl http://localhost:8000/health
 ```
@@ -184,53 +188,41 @@ curl -X POST http://localhost:8000/score \
 
 ---
 
-## Web App Setup (Frontend + Backend API)
+## Web App Setup
 
-The `web/` directory is a Next.js 15 app that serves both the trader-facing UI and all server-side API routes (`/api/scan`, `/api/score`, `/api/fraud`, `/api/insights`, `/api/transactions`, `/api/baselines`).
+The `web/` directory is a Next.js 15 app serving both the trader-facing UI and all server-side API routes.
 
 **Requirements:** Node.js 22+, npm
-
-**Local setup:**
 
 ```bash
 cd web
 npm install
-cp .env.local.example .env.local   # fill in values below
+cp .env.local.example .env.local   # fill in values
 npm run dev
 ```
 
 **Environment variables (`web/.env.local`):**
 ```
-# Supabase
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 SUPABASE_SERVICE_ROLE_KEY=<service role key>
-
-# Groq (AI vision + chat)
 GROQ_API_KEY=<groq api key>
-
-# ML microservice
 ML_SERVICE_URL=https://team-obsidian-production.up.railway.app
 ML_API_KEY=<everikobo api key>
-
-# App URL (used for auth redirects)
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-
-# Cron endpoint auth
 CRON_SECRET=<any secret string>
 ```
 
 **Railway deployment:**
 - Set Root Directory to `web` in Railway service settings
-- Add all environment variables above to Railway → Variables
-- Start command is automatically detected as `npm run start`
+- Add all environment variables above in Railway → Variables
 
 ---
 
 ## Live Demo
 
-- **Frontend + API:** *https://team-obsidian-production-801c.up.railway.app*
-- **ML Service:** *https://team-obsidian-production.up.railway.app*
+- **Frontend/Backend:** https://team-obsidian-production-801c.up.railway.app
+- **ML Service:** https://team-obsidian-production.up.railway.app
 
 Click **Try demo account** on the login page to explore with pre-loaded trader data.
 
@@ -239,13 +231,13 @@ Click **Try demo account** on the login page to explore with pre-loaded trader d
 ## Key Design Decisions
 
 **Why rule-based EveriScore and not ML?**
-Credit decisions that affect loan access must be explainable to regulators and to MFB loan officers. A neural network cannot explain why a score dropped. Our rule-based computation can: revenue became more erratic, margins thinned, upload regularity dropped.
+Credit decisions that affect loan access must be explainable to regulators and MFB loan officers. A neural network cannot explain why a score dropped. Our rule-based computation can: revenue became more erratic, margins thinned, upload regularity dropped.
 
 **Why does the fraud model not update on flagged data?**
 Updating the River streaming baseline with fraudulent ratios would contaminate the market baseline over time, gradually training the model to accept fraud as normal. Only legitimate ratios update the baseline.
 
 **Why Upstash Redis for baseline persistence?**
-River's online learning state lives in RAM. On service restart, all learned market baselines would be lost. Redis provides durable persistence across restarts without requiring a full database for what is essentially a key-value snapshot of the model state.
+River's online learning state lives in RAM. On service restart, all learned market baselines are lost. Upstash Redis provides durable persistence over HTTPS — necessary because Railway blocks outbound TCP on port 6379, making standard Redis connections impossible from Railway deployments.
 
 ---
 
@@ -253,3 +245,5 @@ River's online learning state lives in RAM. On service restart, all learned mark
 
 - Moniepoint Informal Market Economy Report 2025
 - EFInA Access to Financial Services Survey 2023
+- River online machine learning — riverml.xyz
+- scikit-learn Isolation Forest documentation
