@@ -14,7 +14,14 @@ class BaselineRepository:
         self._redis: redis.Redis | None = None
 
     async def connect(self, redis_url: str = settings.REDIS_URL):
-        self._redis = redis.from_url(redis_url, ssl_cert_reqs=None, decode_responses=True)
+        try:
+            client = redis.from_url(redis_url, ssl_cert_reqs=None, decode_responses=True)
+            await client.ping()
+            self._redis = client
+            logger.info("Redis connected.")
+        except Exception as e:
+            logger.warning(f"Redis unavailable ({e}). Running without persistence.")
+            self._redis = None
 
     async def close(self):
         if self._redis:
@@ -43,9 +50,12 @@ class BaselineRepository:
         """Restore state from Redis on startup."""
         if not self._redis:
             return
-        raw = await self._redis.get(REDIS_KEY)
-        if raw:
-            self.restore_state(json.loads(raw))
+        try:
+            raw = await self._redis.get(REDIS_KEY)
+            if raw:
+                self.restore_state(json.loads(raw))
+        except Exception as e:
+            logger.warning(f"Could not load state from Redis ({e}). Starting fresh.")
         
     def _init_category(self, category: str):
         if category not in self.category_baselines:
