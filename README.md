@@ -184,24 +184,55 @@ curl -X POST http://localhost:8000/score \
 
 ---
 
-## Backend Setup
+## Web App Setup (Frontend + Backend API)
 
-> Praise needs to provide: his Dockerfile location, any services his docker-compose entry depends on, and his environment variables.
+The `web/` directory is a Next.js 15 app that serves both the trader-facing UI and all server-side API routes (`/api/scan`, `/api/score`, `/api/fraud`, `/api/insights`, `/api/transactions`, `/api/baselines`).
 
----
+**Requirements:** Node.js 22+, npm
 
-## Frontend Setup
+**Local setup:**
 
-> Praise needs to provide: his Dockerfile location, any services his docker-compose entry depends on, and his environment variables.
+```bash
+cd web
+npm install
+cp .env.local.example .env.local   # fill in values below
+npm run dev
+```
 
+**Environment variables (`web/.env.local`):**
+```
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
+SUPABASE_SERVICE_ROLE_KEY=<service role key>
+
+# Groq (AI vision + chat)
+GROQ_API_KEY=<groq api key>
+
+# ML microservice
+ML_SERVICE_URL=https://team-obsidian-production.up.railway.app
+ML_API_KEY=<everikobo api key>
+
+# App URL (used for auth redirects)
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+# Cron endpoint auth
+CRON_SECRET=<any secret string>
+```
+
+**Railway deployment:**
+- Set Root Directory to `web` in Railway service settings
+- Add all environment variables above to Railway → Variables
+- Start command is automatically detected as `npm run start`
 
 ---
 
 ## Live Demo
 
-> ML Service: *https://team-obsidian-production.up.railway.app/*
-> Backend API: *[add Railway URL here]*
-> Frontend: *[add Vercel/Railway URL here]*
+- **Frontend + API:** *https://team-obsidian-production-801c.up.railway.app*
+- **ML Service:** *https://team-obsidian-production.up.railway.app*
+
+Click **Try demo account** on the login page to explore with pre-loaded trader data.
 
 ---
 
