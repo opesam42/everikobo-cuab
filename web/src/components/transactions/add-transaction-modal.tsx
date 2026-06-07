@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,23 @@ export function AddTransactionModal({
   const [rows, setRows] = useState<FormRow[]>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setRows(
+        prefill?.length
+          ? prefill.map((t) => ({
+              date: t.date,
+              type: t.type,
+              category: t.category,
+              description: t.description,
+              amount: String(t.amount),
+            }))
+          : [{ ...EMPTY_ROW }]
+      );
+      setError(null);
+    }
+  }, [open, prefill]);
 
   function updateRow(index: number, field: keyof FormRow, value: string) {
     setRows((prev) =>
