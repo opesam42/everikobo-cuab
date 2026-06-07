@@ -35,7 +35,7 @@ export default async function DashboardPage() {
       .eq("user_id", authUser.id)
       .eq("status", "active")
       .order("date", { ascending: false })
-      .limit(100),
+      .limit(500),
   ]);
 
   const profile = profileRaw as User | null;
