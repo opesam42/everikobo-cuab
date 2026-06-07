@@ -27,7 +27,7 @@ export default async function DashboardPage() {
 
   if (!authUser) redirect("/login");
 
-  const [{ data: profile }, { data: transactions }] = await Promise.all([
+  const [{ data: profileRaw }, { data: transactions }] = await Promise.all([
     supabase.from("users").select("*").eq("id", authUser.id).single(),
     supabase
       .from("transactions")
@@ -37,6 +37,8 @@ export default async function DashboardPage() {
       .order("date", { ascending: false })
       .limit(100),
   ]);
+
+  const profile = profileRaw as User | null;
 
   if (!profile?.onboarding_complete) {
     redirect("/onboarding");
