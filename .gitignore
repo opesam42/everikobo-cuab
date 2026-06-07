@@ -1,0 +1,28 @@
+# ─── Next.js (web/) ───────────────────────────────────────────────────────────
+web/.next/
+web/out/
+web/build/
+web/node_modules/
+web/.env.local
+web/.env*.local
+
+# ─── Python ML service (ml/) ──────────────────────────────────────────────────
+ml/venv/
+ml/__pycache__/
+ml/**/__pycache__/
+ml/*.pyc
+ml/**/*.pyc
+ml/.env
+
+# ─── OS / Editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ─── Misc ─────────────────────────────────────────────────────────────────────
+*.log
+*.pem
+.vercel

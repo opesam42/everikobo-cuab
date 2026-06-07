@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, List
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Depends
@@ -9,6 +9,7 @@ from services import score_service, fraud_service
 from services.fraud_service import *
 from models import *
 from logger import logger
+from repository.baseline_repo import repo as baseline_repo
 
 load_dotenv()
 
@@ -32,6 +33,26 @@ def health_check():
 @app.get("/secure", dependencies=[Depends(verify_api_key)])
 def secure_check():
     return {"status": "ok"}
+
+class BaselineEntry(BaseModel):
+    category: str
+    mean: float
+    variance: float
+    count: int = 0
+
+
+@app.get("/baselines", dependencies=[Depends(verify_api_key)])
+def get_baselines():
+    """Dump current in-memory baseline state so Next.js can persist it to Supabase."""
+    return {"baselines": baseline_repo.dump_state()}
+
+
+@app.post("/baselines/restore", dependencies=[Depends(verify_api_key)])
+def restore_baselines(payload: List[BaselineEntry]):
+    """Restore baseline state from Supabase on ML service startup."""
+    baseline_repo.restore_state([b.model_dump() for b in payload])
+    return {"restored": len(payload)}
+
 
 @app.post("/score", response_model=ScoreResponse, dependencies=[Depends(verify_api_key)])
 def compute_score(request: ScoreRequest):
