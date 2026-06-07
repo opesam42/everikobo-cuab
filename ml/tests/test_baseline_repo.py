@@ -1,4 +1,8 @@
-from repository.baseline_repo import BaselineRepository
+import asyncio
+import json
+from unittest.mock import AsyncMock, MagicMock
+
+from repository.baseline_repo import BaselineRepository, REDIS_KEY
 
 
 def test_baseline_repo_update_and_drift():
@@ -44,3 +48,26 @@ def test_dump_and_restore_state():
     new_repo.update_baseline(category, 0.6)
     updated_b = new_repo.get_baseline(category)
     assert updated_b["mean"].get() != dumped[0]["mean"]
+
+
+def test_save_and_load_to_redis():
+    repo = BaselineRepository()
+    category = "redis_test_cat"
+
+    for _ in range(10):
+        repo.update_baseline(category, 0.55)
+
+    dumped = repo.dump_state()
+    mock_redis = MagicMock()
+    mock_redis.set = AsyncMock()
+    mock_redis.get = AsyncMock(return_value=json.dumps(dumped))
+    repo._redis = mock_redis
+
+    asyncio.run(repo.save_to_redis())
+    mock_redis.set.assert_awaited_once_with(REDIS_KEY, json.dumps(dumped))
+
+    repo.category_baselines.clear()
+    asyncio.run(repo.load_from_redis())
+
+    restored = repo.get_baseline(category)
+    assert restored["mean"].get() == dumped[0]["mean"]

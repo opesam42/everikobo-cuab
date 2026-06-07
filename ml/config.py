@@ -9,8 +9,9 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE_PATH = os.path.join(CURRENT_DIR, ".env")
 
 class Settings(BaseSettings):
-    EVERIKOBO_API_KEY: str
-    MIN_BASELINE_COUNT: int    
+    EVERIKOBO_API_KEY: str 
+    MIN_BASELINE_COUNT: int = 10
+    REDIS_URL: str = "redis://localhost:6379/0"
 
     # 4. Feed the absolute path directly to Pydantic
     model_config = SettingsConfigDict(
