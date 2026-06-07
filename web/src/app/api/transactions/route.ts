@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
-  const limit = Math.min(parseInt(searchParams.get("limit") ?? "50"), 200);
+  const limit = Math.min(parseInt(searchParams.get("limit") ?? "50"), 500);
   const offset = parseInt(searchParams.get("offset") ?? "0");
   const type = searchParams.get("type"); // "income" | "expense"
   const from = searchParams.get("from"); // YYYY-MM-DD

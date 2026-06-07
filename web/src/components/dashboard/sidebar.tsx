@@ -12,6 +12,7 @@ import {
   BookOpen,
   LogOut,
   X,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -21,6 +22,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard",        icon: LayoutDashboard },
   { href: "/scan",      label: "Scan Notebook",    icon: Camera },
   { href: "/records",   label: "Records",          icon: FileText },
+  { href: "/pnl",       label: "P&L Report",       icon: BarChart3 },
   { href: "/insights",  label: "AI Insights",      icon: Sparkles },
   { href: "/loan",      label: "Loan Application", icon: Banknote },
   { href: "/profile",   label: "Profile",          icon: User },
