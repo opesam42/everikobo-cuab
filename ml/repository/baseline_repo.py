@@ -14,7 +14,7 @@ class BaselineRepository:
         self._redis: redis.Redis | None = None
 
     async def connect(self, redis_url: str = settings.REDIS_URL):
-        self._redis = redis.from_url(redis_url, decode_responses=True)
+        self._redis = redis.from_url(redis_url, ssl_cert_reqs=None, decode_responses=True)
 
     async def close(self):
         if self._redis:
