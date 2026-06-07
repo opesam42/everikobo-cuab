@@ -1,9 +1,51 @@
 from river import stats, drift
+import redis.asyncio as redis
+import json
+import asyncio
+from logger import logger
+from config import settings
+
+REDIS_KEY = "baseline:state"
 
 class BaselineRepository:
     def __init__(self):
         # In-memory store for running statistics
         self.category_baselines = {}
+        self._redis: redis.Redis | None = None
+
+    async def connect(self, redis_url: str = settings.REDIS_URL):
+        self._redis = redis.from_url(redis_url, decode_responses=True)
+
+    async def close(self):
+        if self._redis:
+            await self._redis.aclose()
+
+    # ---------- persistence ----------
+
+    async def save_to_redis(self):
+        """Persist current in-memory state to Redis."""
+        if not self._redis:
+            return
+        state = self.dump_state()
+        # Use a short timeout when writing on shutdown so a flaky/slow
+        # Redis connection doesn't block the application from exiting.
+        try:
+            await asyncio.wait_for(
+                self._redis.set(REDIS_KEY, json.dumps(state)),
+                timeout=2.0
+            )
+        except asyncio.TimeoutError:
+            logger.warning("Timeout while saving baseline state to Redis; skipping save.")
+        except Exception as e:
+            logger.exception(f"Failed to save baseline state to Redis: {e}")
+
+    async def load_from_redis(self):
+        """Restore state from Redis on startup."""
+        if not self._redis:
+            return
+        raw = await self._redis.get(REDIS_KEY)
+        if raw:
+            self.restore_state(json.loads(raw))
         
     def _init_category(self, category: str):
         if category not in self.category_baselines:

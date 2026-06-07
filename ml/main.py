@@ -10,14 +10,28 @@ from services.fraud_service import *
 from models import *
 from logger import logger
 from repository.baseline_repo import repo as baseline_repo
+from contextlib import asynccontextmanager
 
 load_dotenv()
+
+from repository.baseline_repo import repo
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await repo.connect()
+    await repo.load_from_redis()   # restore on startup
+    yield
+    await repo.save_to_redis()     # flush on shutdown
+    await repo.close()
+
 
 app = FastAPI(
     title="EveriKobo ML API",
     description="A simple FastAPI service for EveriKobo machine learning operations.",
     version="0.1.0",
+    lifespan=lifespan
 )
+
 
 
 @app.get("/")
