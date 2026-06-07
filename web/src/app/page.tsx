@@ -85,7 +85,7 @@ export default function LandingPage() {
                 step: "02",
                 icon: ShieldCheck,
                 title: "Records get verified",
-                body: "Our fraud detection engine cross-checks your entries for consistency. Clean records earn a higher Obsidian Score — the number MFBs trust.",
+                body: "Our fraud detection engine cross-checks your entries for consistency. Clean records earn a higher EverScore — the number MFBs trust.",
               },
               {
                 step: "03",
@@ -156,7 +156,7 @@ export default function LandingPage() {
                     Loan Ready
                   </span>
                   <p className="mt-2 text-xs text-gray-500 max-w-[180px] leading-relaxed">
-                    78% score — qualifies for up to ₦500,000 from partner MFBs
+                    78% score — qualifies for up to ₦500,000 from MFBs
                   </p>
                 </div>
               </div>

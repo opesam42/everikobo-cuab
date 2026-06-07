@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-700">
             <BookOpen className="h-3.5 w-3.5 text-white" />
           </div>
-          <span className="text-sm font-bold text-gray-900">Obsidian Ledger</span>
+          <span className="text-sm font-bold text-gray-900">Everikobo</span>
         </Link>
       </div>
 

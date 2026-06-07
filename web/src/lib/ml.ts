@@ -16,8 +16,8 @@ async function mlFetch<T>(path: string, body: unknown): Promise<T> {
       "X-API-Key": ML_KEY,
     },
     body: JSON.stringify(body),
-    // 10s timeout — ML can be slow on cold start
-    signal: AbortSignal.timeout(10_000),
+    // 30s timeout — Railway cold starts can take 20s+
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!res.ok) {
