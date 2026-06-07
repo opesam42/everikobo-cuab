@@ -14,6 +14,9 @@ ml/*.pyc
 ml/**/*.pyc
 ml/.env
 
+# Root Docker Compose environment
+.env
+
 # ─── OS / Editor ──────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
