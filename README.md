@@ -243,7 +243,7 @@ River's online learning state lives in RAM. On service restart, all learned mark
 
 ## References
 
-- Moniepoint Informal Market Economy Report 2025
-- EFInA Access to Financial Services Survey 2023
-- River online machine learning — riverml.xyz
-- scikit-learn Isolation Forest documentation
+- [Moniepoint Informal Market Economy Report 2025](https://informalreport.moniepoint.com/)
+- [EFInA Access to Financial Services Survey 2023](https://efina.org.ng/wp-content/uploads/2024/03/A2F-2023-Event-Day-Presentation-Version4-1.pdf)
+- [River online machine learning](https://riverml.xyz/latest/)
+- [scikit-learn Isolation Forest documentation](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html)
